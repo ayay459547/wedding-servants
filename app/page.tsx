@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   motion,
   AnimatePresence,
@@ -49,6 +49,7 @@ interface LevelItem {
   color: string;
 }
 
+/* STREAMING_CHUNK:Data Configurations */
 // --- Data & Configurations ---
 const infoItems: InfoItem[] = [
   {
@@ -116,6 +117,7 @@ const levelItems: LevelItem[] = [
   },
 ];
 
+/* STREAMING_CHUNK:Section Heading Component */
 // --- Components ---
 const SectionHeading = ({
   children,
@@ -145,10 +147,34 @@ const SectionHeading = ({
   </div>
 );
 
+/* STREAMING_CHUNK:Main App Component and State Setup */
 export default function App() {
   const [isPlayingMusic, setIsPlayingMusic] = useState<boolean>(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const { scrollYProgress } = useScroll();
   const heroY = useTransform(scrollYProgress, [0, 0.5], [0, 100]);
+
+  // Handle smooth scrolling for buttons
+  const scrollToSection = (id: string) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  // Handle actual audio play/pause
+  const toggleMusic = () => {
+    if (!audioRef.current) return;
+
+    if (isPlayingMusic) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current
+        .play()
+        .catch((e) => console.log("Audio playback failed:", e));
+    }
+    setIsPlayingMusic(!isPlayingMusic);
+  };
 
   return (
     <div className="font-sans text-slate-800 bg-slate-50 min-h-screen overflow-x-hidden selection:bg-purple-400 selection:text-white">
@@ -161,14 +187,28 @@ export default function App() {
         }}
       />
 
+      {/* Hidden Audio Element */}
+      <audio ref={audioRef} loop>
+        <source
+          src="https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3"
+          type="audio/mpeg"
+        />
+      </audio>
+
       {/* Floating Audio Button */}
       <button
-        onClick={() => setIsPlayingMusic(!isPlayingMusic)}
-        className="fixed bottom-6 right-6 z-50 bg-white border border-slate-100 p-4 rounded-full shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1)] text-purple-600 hover:scale-110 hover:bg-purple-50 transition-all duration-300"
+        onClick={toggleMusic}
+        className="fixed bottom-6 right-6 z-50 bg-white border border-slate-100 p-4 rounded-full shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1)] text-purple-600 hover:scale-110 hover:bg-purple-50 transition-all duration-300 flex items-center justify-center"
+        title={isPlayingMusic ? "暫停音樂" : "播放音樂"}
       >
-        {isPlayingMusic ? <Music size={24} /> : <Play size={24} />}
+        {isPlayingMusic ? (
+          <Music size={24} className="animate-pulse text-purple-600" />
+        ) : (
+          <Play size={24} className="ml-1" />
+        )}
       </button>
 
+      {/* STREAMING_CHUNK:Hero Section Rendering */}
       {/* Hero Section (Pure CSS Gradients & Animations) */}
       <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-slate-900">
         <motion.div
@@ -260,10 +300,18 @@ export default function App() {
             transition={{ duration: 0.8, delay: 0.6 }}
             className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full sm:w-auto"
           >
-            <button className="w-full sm:w-auto text-lg px-8 py-4 bg-yellow-400 text-slate-900 font-black rounded-[1.5rem] shadow-[0_0_40px_rgba(250,204,21,0.4)] hover:-translate-y-1 hover:bg-yellow-300 transition-all duration-300 flex items-center justify-center gap-2">
+            {/* Added scroll event to Start Adventure Button */}
+            <button
+              onClick={() => scrollToSection("levels")}
+              className="w-full sm:w-auto text-lg px-8 py-4 bg-yellow-400 text-slate-900 font-black rounded-[1.5rem] shadow-[0_0_40px_rgba(250,204,21,0.4)] hover:-translate-y-1 hover:bg-yellow-300 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+            >
               開始冒險 <ChevronRight size={20} />
             </button>
-            <button className="w-full sm:w-auto text-lg px-8 py-4 bg-white/10 backdrop-blur-md text-white font-bold rounded-[1.5rem] border border-white/30 hover:-translate-y-1 hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2">
+            {/* Added scroll event to View Activity Button */}
+            <button
+              onClick={() => scrollToSection("flow")}
+              className="w-full sm:w-auto text-lg px-8 py-4 bg-white/10 backdrop-blur-md text-white font-bold rounded-[1.5rem] border border-white/30 hover:-translate-y-1 hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+            >
               查看活動 <Scroll size={20} />
             </button>
           </motion.div>
@@ -273,6 +321,7 @@ export default function App() {
         <div className="absolute bottom-0 w-full h-32 bg-gradient-to-t from-slate-50 to-transparent z-20 pointer-events-none" />
       </section>
 
+      {/* STREAMING_CHUNK:Info Cards Section */}
       {/* Info Cards Section */}
       <section className="py-20 relative z-30 -mt-10">
         <div className="container mx-auto px-6">
@@ -306,8 +355,9 @@ export default function App() {
         </div>
       </section>
 
+      {/* STREAMING_CHUNK:Story Background Section */}
       {/* Story Background Section */}
-      <section className="py-24 bg-white relative overflow-hidden">
+      <section id="story" className="py-24 bg-white relative overflow-hidden">
         <div className="container mx-auto px-6">
           <SectionHeading
             subtitle="Story Background"
@@ -391,8 +441,9 @@ export default function App() {
         </div>
       </section>
 
+      {/* STREAMING_CHUNK:Levels Section */}
       {/* Levels Section */}
-      <section className="py-32 bg-slate-50 relative">
+      <section id="levels" className="py-32 bg-slate-50 relative scroll-mt-10">
         <div className="container mx-auto px-6">
           <SectionHeading
             subtitle="4 Adventure Stages"
@@ -452,8 +503,12 @@ export default function App() {
         </div>
       </section>
 
+      {/* STREAMING_CHUNK:Interactive Jars Section */}
       {/* Final Mission Section (Interactive Jars) */}
-      <section className="py-24 bg-gradient-to-b from-white to-purple-50 relative">
+      <section
+        id="interactive"
+        className="py-24 bg-gradient-to-b from-white to-purple-50 relative"
+      >
         <div className="container mx-auto px-6 text-center">
           <SectionHeading
             subtitle="The Miracle"
@@ -471,8 +526,9 @@ export default function App() {
         </div>
       </section>
 
+      {/* STREAMING_CHUNK:Event Flow Section */}
       {/* Flow Section */}
-      <section className="py-24 bg-white relative">
+      <section id="flow" className="py-24 bg-white relative scroll-mt-10">
         <div className="container mx-auto px-6">
           <SectionHeading
             subtitle="Event Flow"
@@ -513,6 +569,7 @@ export default function App() {
         </div>
       </section>
 
+      {/* STREAMING_CHUNK:Footer */}
       {/* Footer */}
       <footer className="bg-slate-900 text-white py-20 text-center mt-10">
         <div className="container mx-auto px-6">
@@ -543,6 +600,7 @@ export default function App() {
   );
 }
 
+/* STREAMING_CHUNK:JarsInteractive Component */
 // --- Sub-components ---
 function JarsInteractive() {
   const [filledJars, setFilledJars] = useState<number>(0);
@@ -573,11 +631,11 @@ function JarsInteractive() {
               whileHover={!isComplete ? { scale: 1.05 } : {}}
               whileTap={!isComplete ? { scale: 0.95 } : {}}
               onClick={handleFill}
-              className={`relative cursor-pointer w-full aspect-[3/4] max-w-[140px] rounded-b-[2rem] rounded-t-[1.5rem] border-[6px] flex items-end overflow-hidden transition-all duration-300 bg-white
+              className={`relative cursor-pointer w-full aspect-[3/4] max-w-[140px] rounded-b-[2rem] rounded-t-[1.5rem] border-[6px] flex items-end overflow-hidden transition-all duration-300 bg-white select-none
                 ${isFilled ? "border-purple-400 shadow-[0_10px_30px_rgba(167,139,250,0.3)]" : "border-slate-200 shadow-sm"}
               `}
             >
-              <div className="absolute top-1/3 left-1/2 -translate-x-1/2 z-30 font-black text-2xl opacity-30 text-slate-800">
+              <div className="absolute top-1/3 left-1/2 -translate-x-1/2 z-30 font-black text-2xl opacity-30 text-slate-800 pointer-events-none">
                 {isFilled ? "^‿^" : "O_O"}
               </div>
 
